@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>WoW Forever Holy Priest Healer Calculator</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 20px; background: #1a1a1e; color: #e0e0e0; }
+  h1 { color: #ffd700; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 30px; }
+  .panel { background: #2a2a30; padding: 15px; border-radius: 8px; }
+  .panel h3 { margin-top: 0; color: #aaa; }
+  label { display: block; margin: 8px 0 4px; font-size: 0.9em; }
+  input[type=number], input[type=range], select { width: 100%; }
+  .talent { margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+  th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid #444; }
+  th { background: #333; position: sticky; top: 0; }
+  td:first-child, th:first-child { text-align: left; }
+  tr:hover { background: #2f2f38; }
+  .note { font-size: 0.85em; color: #888; margin-top: 20px; }
+  .radio-group label { display: inline-block; margin-right: 12px; }
+</style>
+</head>
+<body>
+<h1>WoW Forever Holy Priest Calculator</h1>
+
+<div class="controls">
+  <div class="panel">
+    <h3>Stats</h3>
+    <label>+Healing (gear): <input type="number" id="healing" value="400" min="0"></label>
+    <label>Spirit (gear): <input type="number" id="spirit" value="200" min="0"></label>
+  </div>
+
+  <div class="panel">
+    <h3>Food (Well Fed)</h3>
+    <select id="food">
+      <option value="0,0,0">None</option>
+      <option value="44,0,0">Sage's Tea (+44 Healing)</option>
+      <option value="33,0,0">Sunny Tea (+33 Healing)</option>
+      <option value="28,0,0">Lobster Stew (+28 Healing)</option>
+      <option value="22,0,0">Triage Tea (+22 Healing)</option>
+      <option value="0,20,0">Wicked Smoothie (+20 Spirit)</option>
+      <option value="0,0,20">Soaring Pamplona / Bat Hachee (+20 Int)</option>
+    </select>
+  </div>
+
+  <div class="panel">
+    <h3>Elixirs (stackable)</h3>
+    <label><input type="checkbox" id="greaterCleric"> Greater Cleric's Elixir (+40 Healing)</label>
+    <label><input type="checkbox" id="elixirSages"> Elixir of the Sages (+25 Spirit + 2% Crit)</label>
+    <label><input type="checkbox" id="greaterSpirit"> Elixir of Greater Spirit (+18 Spirit)</label>
+    <label><input type="checkbox" id="elixirSpirit"> Elixir of Spirit (+10 Spirit)</label>
+    <label><input type="checkbox" id="elixirWhale"> Elixir of the Whale (+25 Spirit + 2% Crit)</label>
+  </div>
+
+  <div class="panel">
+    <h3>Weapon Oil</h3>
+    <select id="oil">
+      <option value="0">None</option>
+      <option value="36">Brilliant Wizard Oil (+36 Healing + 1% Crit)</option>
+      <option value="30">Brilliant Mana Oil (+30 Healing + 15 MP5)</option>
+      <option value="24">Wizard Oil (+24 Healing)</option>
+      <option value="16">Lesser Wizard Oil (+16 Healing)</option>
+      <option value="8">Minor Wizard Oil (+8 Healing)</option>
+    </select>
+  </div>
+
+  <div class="panel">
+    <h3>Raid / Class Buffs</h3>
+    <label><input type="checkbox" id="kings"> Blessing of Kings (+10% stats)</label>
+    <label><input type="checkbox" id="motw"> Mark of the Wild (+16 all stats)</label>
+    <label><input type="checkbox" id="divineSpirit"> Divine Spirit (+40 Spirit)</label>
+    <label><input type="checkbox" id="powerInfusion"> Power Infusion (+20% healing)</label>
+    <label><input type="checkbox" id="litany" checked> Litany of Light (10% effective mana reduction)</label>
+  </div>
+
+  <div class="panel">
+    <h3>Holy Talents</h3>
+    <div class="talent"><label>Improved Renew (0-3): <span id="val-improvedRenew">0</span></label>
+      <input type="range" id="improvedRenew" min="0" max="3" value="0"></div>
+    <div class="talent"><label>Spiritual Guidance (0-5): <span id="val-spiritualGuidance">0</span></label>
+      <input type="range" id="spiritualGuidance" min="0" max="5" value="0"></div>
+    <div class="talent"><label>Spiritual Healing (0-3): <span id="val-spiritualHealing">0</span></label>
+      <input type="range" id="spiritualHealing" min="0" max="3" value="0"></div>
+    <div class="talent"><label>Improved Healing (0-3): <span id="val-improvedHealing">0</span></label>
+      <input type="range" id="improvedHealing" min="0" max="3" value="0"></div>
+  </div>
+
+  <div class="panel">
+    <h3>Discipline Talents</h3>
+    <div class="talent"><label>Twin Disciplines (0-5): <span id="val-twinDisciplines">0</span></label>
+      <input type="range" id="twinDisciplines" min="0" max="5" value="0"></div>
+    <div class="talent"><label>Mental Agility (0-3): <span id="val-mentalAgility">0</span></label>
+      <input type="range" id="mentalAgility" min="0" max="3" value="0"></div>
+    <div class="talent"><label>Improved Power Word: Shield (0-3): <span id="val-improvedShield">0</span></label>
+      <input type="range" id="improvedShield" min="0" max="3" value="0"></div>
+    <div class="talent"><label><input type="checkbox" id="soulWarding"> Soul Warding (-15% Shield mana)</label></div>
+  </div>
+</div>
+
+<table id="results">
+  <thead>
+    <tr>
+      <th>Spell</th><th>Rank</th><th>Level</th>
+      <th>Avg Base</th><th>Total Heal</th>
+      <th>Mana</th><th>Heal/Mana</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<div class="note">
+  Notes: Food is mutually exclusive. Elixirs stack. Oils are mutually exclusive. 
+  Spiritual Guidance converts Spirit into healing. Crit bonuses from Sages/Whale/Wizard Oil are not applied to the heal amount (only throughput stats). 
+  Calculations use averaged base heals. Data approximate to Forever client ~1.60.
+</div>
+
+<script>
+const spells = [
+  {name: "Lesser Heal", rank: 1, level: 1, base: 51, mana: 30, coeff: 0.429, instant: false, type: "direct", improvedHealing: true},
+  {name: "Lesser Heal", rank: 2, level: 4, base: 94, mana: 45, coeff: 0.571, instant: false, type: "direct", improvedHealing: true},
+  {name: "Lesser Heal", rank: 3, level: 10, base: 163, mana: 75, coeff: 0.714, instant: false, type: "direct", improvedHealing: true},
+  {name: "Heal", rank: 1, level: 16, base: 270, mana: 155, coeff: 0.857, instant: false, type: "direct", improvedHealing: true},
+  {name: "Heal", rank: 2, level: 22, base: 375, mana: 205, coeff: 0.857, instant: false, type: "direct", improvedHealing: true},
+  {name: "Heal", rank: 3, level: 28, base: 523, mana: 255, coeff: 0.857, instant: false, type: "direct", improvedHealing: true},
+  {name: "Heal", rank: 4, level: 34, base: 651, mana: 305, coeff: 0.857, instant: false, type: "direct", improvedHealing: true},
+  {name: "Greater Heal", rank: 1, level: 40, base: 844, mana: 370, coeff: 0.857, instant: false, type: "direct", improvedHealing: true},
+  {name: "Greater Heal", rank: 2, level: 46, base: 1099, mana: 455, coeff: 0.857, instant: false, type: "direct", improvedHealing: true},
+  {name: "Greater Heal", rank: 3, level: 52, base: 1403, mana: 545, coeff: 0.857, instant: false, type: "direct", improvedHealing: true},
+  {name: "Greater Heal", rank: 4, level: 58, base: 1782, mana: 655, coeff: 0.857, instant: false, type: "direct", improvedHealing: true},
+  {name: "Greater Heal", rank: 5, level: 60, base: 1960, mana: 710, coeff: 0.857, instant: false, type: "direct", improvedHealing: true},
+  {name: "Flash Heal", rank: 1, level: 20, base: 194, mana: 125, coeff: 0.429, instant: false, type: "direct", improvedHealing: false},
+  {name: "Flash Heal", rank: 2, level: 26, base: 249, mana: 155, coeff: 0.429, instant: false, type: "direct", improvedHealing: false},
+  {name: "Flash Heal", rank: 3, level: 32, base: 312, mana: 185, coeff: 0.429, instant: false, type: "direct", improvedHealing: false},
+  {name: "Flash Heal", rank: 4, level: 38, base: 383, mana: 215, coeff: 0.429, instant: false, type: "direct", improvedHealing: false},
+  {name: "Flash Heal", rank: 5, level: 44, base: 507, mana: 265, coeff: 0.429, instant: false, type: "direct", improvedHealing: false},
+  {name: "Flash Heal", rank: 6, level: 50, base: 644, mana: 315, coeff: 0.429, instant: false, type: "direct", improvedHealing: false},
+  {name: "Flash Heal", rank: 7, level: 56, base: 825, mana: 380, coeff: 0.429, instant: false, type: "direct", improvedHealing: false},
+  {name: "Renew", rank: 1, level: 8, base: 45, mana: 30, coeff: 0.200, instant: true, type: "hot", improvedHealing: false},
+  {name: "Renew", rank: 2, level: 14, base: 75, mana: 65, coeff: 0.200, instant: true, type: "hot", improvedHealing: false},
+  {name: "Renew", rank: 3, level: 20, base: 125, mana: 105, coeff: 0.200, instant: true, type: "hot", improvedHealing: false},
+  {name: "Renew", rank: 4, level: 26, base: 160, mana: 140, coeff: 0.200, instant: true, type: "hot", improvedHealing: false},
+  {name: "Renew", rank: 5, level: 32, base: 205, mana: 170, coeff: 0.200, instant: true, type: "hot", improvedHealing: false},
+  {name: "Renew", rank: 6, level: 38, base: 270, mana: 205, coeff: 0.200, instant: true, type: "hot", improvedHealing: false},
+  {name: "Renew", rank: 7, level: 44, base: 370, mana: 250, coeff: 0.200, instant: true, type: "hot", improvedHealing: false},
+  {name: "Renew", rank: 8, level: 50, base: 510, mana: 305, coeff: 0.200, instant: true, type: "hot", improvedHealing: false},
+  {name: "Renew", rank: 9, level: 56, base: 670, mana: 365, coeff: 0.200, instant: true, type: "hot", improvedHealing: false},
+  {name: "Renew", rank: 10, level: 60, base: 830, mana: 410, coeff: 0.200, instant: true, type: "hot", improvedHealing: false},
+  {name: "Prayer of Healing", rank: 1, level: 30, base: 178, mana: 410, coeff: 0.286, instant: false, type: "direct", improvedHealing: false},
+  {name: "Prayer of Healing", rank: 2, level: 40, base: 265, mana: 560, coeff: 0.286, instant: false, type: "direct", improvedHealing: false},
+  {name: "Prayer of Healing", rank: 3, level: 50, base: 401, mana: 770, coeff: 0.286, instant: false, type: "direct", improvedHealing: false},
+  {name: "Prayer of Healing", rank: 4, level: 60, base: 583, mana: 1030, coeff: 0.286, instant: false, type: "direct", improvedHealing: false},
+  {name: "Prayer of Healing", rank: 5, level: 60, base: 649, mana: 1070, coeff: 0.286, instant: false, type: "direct", improvedHealing: false},
+  {name: "Holy Nova (heal)", rank: 1, level: 20, base: 51, mana: 185, coeff: 0.107, instant: true, type: "direct", improvedHealing: false},
+  {name: "Holy Nova (heal)", rank: 6, level: 60, base: 316, mana: 750, coeff: 0.107, instant: true, type: "direct", improvedHealing: false},
+  {name: "Prayer of Mending", rank: 1, level: 40, base: 172, mana: 210, coeff: 0.30, instant: true, type: "direct", improvedHealing: true},
+  {name: "Prayer of Mending", rank: 2, level: 50, base: 298, mana: 305, coeff: 0.30, instant: true, type: "direct", improvedHealing: true},
+  {name: "Prayer of Mending", rank: 3, level: 60, base: 413, mana: 390, coeff: 0.30, instant: true, type: "direct", improvedHealing: true},
+  {name: "Power Word: Shield", rank: 10, level: 60, base: 928, mana: 375, coeff: 0.10, instant: true, type: "shield", improvedHealing: false},
+  {name: "Penance (total)", rank: 4, level: 60, base: 1275, mana: 385, coeff: 0.57, instant: false, type: "direct", improvedHealing: true},
+];
+
+function getInputs() {
+  let spirit = +document.getElementById('spirit').value || 0;
+  let healing = +document.getElementById('healing').value || 0;
+
+  // Food
+  const foodVal = document.getElementById('food').value.split(',').map(Number);
+  healing += foodVal[0];
+  spirit += foodVal[1];
+
+  // Elixirs
+  if (document.getElementById('greaterCleric').checked) healing += 40;
+  if (document.getElementById('elixirSages').checked) spirit += 25;
+  if (document.getElementById('greaterSpirit').checked) spirit += 18;
+  if (document.getElementById('elixirSpirit').checked) spirit += 10;
+  if (document.getElementById('elixirWhale').checked) spirit += 25;
+
+  // Oil
+  healing += +document.getElementById('oil').value || 0;
+
+  // Buffs
+  if (document.getElementById('motw').checked) spirit += 16;
+  if (document.getElementById('divineSpirit').checked) spirit += 40;
+  if (document.getElementById('kings').checked) spirit *= 1.10;
+
+  return {
+    healing: Math.round(healing),
+    spirit: Math.round(spirit),
+    improvedRenew: +document.getElementById('improvedRenew').value,
+    spiritualGuidance: +document.getElementById('spiritualGuidance').value,
+    spiritualHealing: +document.getElementById('spiritualHealing').value,
+    improvedHealing: +document.getElementById('improvedHealing').value,
+    twinDisciplines: +document.getElementById('twinDisciplines').value,
+    mentalAgility: +document.getElementById('mentalAgility').value,
+    improvedShield: +document.getElementById('improvedShield').value,
+    soulWarding: document.getElementById('soulWarding').checked,
+    litany: document.getElementById('litany').checked,
+    powerInfusion: document.getElementById('powerInfusion').checked,
+  };
+}
+
+function updateLabels() {
+  ['improvedRenew','spiritualGuidance','spiritualHealing','improvedHealing','twinDisciplines','mentalAgility','improvedShield'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) document.getElementById('val-' + id).textContent = el.value;
+  });
+}
+
+function calculate() {
+  const i = getInputs();
+  const tbody = document.querySelector('#results tbody');
+  tbody.innerHTML = '';
+
+  const sgHealing = i.spirit * (i.spiritualGuidance * 0.05);
+  const totalBonusHealing = i.healing + sgHealing;
+
+  spells.forEach(s => {
+    let heal = s.base + (s.coeff * totalBonusHealing);
+
+    heal *= (1 + (i.spiritualHealing / 3) * 0.10);
+
+    if (s.name === "Renew") {
+      heal *= (1 + i.improvedRenew * 0.05);
+    }
+
+    if (s.instant) {
+      heal *= (1 + i.twinDisciplines * 0.01);
+    }
+
+    if (s.type === "shield") {
+      heal *= (1 + (i.improvedShield / 3) * 0.20);
+    }
+
+    if (i.powerInfusion) heal *= 1.20;
+
+    let mana = s.mana;
+    if (s.improvedHealing) mana *= (1 - i.improvedHealing * 0.05);
+    if (s.instant) mana *= (1 - (i.mentalAgility / 3) * 0.10);
+    if (s.type === "shield" && i.soulWarding) mana *= 0.85;
+    if (i.litany) mana *= 0.90;
+
+    const hpm = mana > 0 ? (heal / mana) : 0;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${s.name}</td>
+      <td>${s.rank}</td>
+      <td>${s.level}</td>
+      <td>${s.base}</td>
+      <td>${Math.round(heal)}</td>
+      <td>${Math.round(mana)}</td>
+      <td>${hpm.toFixed(2)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+document.querySelectorAll('input, select').forEach(el => {
+  el.addEventListener('input', () => { updateLabels(); calculate(); });
+  el.addEventListener('change', () => { updateLabels(); calculate(); });
+});
+
+updateLabels();
+calculate();
+</script>
+</body>
+</html>
